@@ -1,8 +1,33 @@
 import { describe, it, expect } from 'vitest';
-import { buildStudentReportCardDoc, getReportCardSubjects } from '../lib/pdf';
+import { inflateSync } from 'node:zlib';
+import type { jsPDF } from 'jspdf';
+import {
+  buildBlankMarksSheetsDoc,
+  buildRankingsDoc,
+  buildStudentReportCardDoc,
+  getReportCardSubjects,
+} from '../lib/pdf';
 
 const SENIOR_GROUPS = ['A', 'B', 'D', 'E', 'G', 'H', 'I', 'J'] as const;
 const JUNIOR_GROUPS = ['C', 'F', 'K'] as const;
+
+/** Extract readable PDF text streams (including FlateDecode-compressed streams). */
+function extractPdfText(doc: jsPDF): string {
+  const bytes = Buffer.from(doc.output('arraybuffer'));
+  const raw = bytes.toString('latin1');
+  const chunks: string[] = [raw];
+  const streamRegex = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+  let match: RegExpExecArray | null;
+  while ((match = streamRegex.exec(raw)) !== null) {
+    try {
+      const compressed = Buffer.from(match[1], 'latin1');
+      chunks.push(inflateSync(compressed).toString('latin1'));
+    } catch {
+      // Uncompressed stream already included in raw
+    }
+  }
+  return chunks.join('\n');
+}
 
 describe('Student Report Card Subject Mapping & PDF Print Output', () => {
   it.each(SENIOR_GROUPS)(
@@ -122,5 +147,74 @@ describe('Student Report Card Subject Mapping & PDF Print Output', () => {
         ]
       )
     ).toEqual(['Literature', 'Grammar', 'Creative', 'Passage', 'Vocabulary']);
+  });
+
+  it('renders Literature in Blank Marks Sheet PDF for Senior groups (A, B, D, E, G, H, I, J)', async () => {
+    const doc = await buildBlankMarksSheetsDoc({
+      month: 'SEP',
+      academicYear: '2026-27',
+      groupsData: SENIOR_GROUPS.map((g) => ({
+        group: { id: g, class: '10th', timing: 'Mon, Wed', category: 'Senior' },
+        students: [{ id: `${g}01`, name: `Student ${g}`, class: '10th', school: 'DAV' }],
+        subjects: [
+          { id: 6, name: 'Literature' },
+          { id: 2, name: 'Grammar' },
+          { id: 3, name: 'Creative' },
+          { id: 4, name: 'Passage' },
+          { id: 5, name: 'Vocabulary' },
+        ],
+      })),
+    });
+
+    const decoded = atob(doc.output('datauristring').split(',')[1]);
+    expect(decoded).toContain('Literature');
+    expect(decoded).not.toContain('Olympiad');
+  });
+
+  it('renders Literature in Academic Rankings PDF for Senior groups (A, B, D, E, G, H, I, J)', async () => {
+    const doc = await buildRankingsDoc({
+      month: 'SEP',
+      academicYear: '2026-27',
+      rankingType: 'group',
+      groupsData: SENIOR_GROUPS.map((g) => ({
+        key: g,
+        label: `Group ${g}`,
+        type: 'group',
+        category: 'Senior',
+        groupClass: '10th',
+        subjects: [
+          { id: 6, name: 'Literature', display_order: 1 },
+          { id: 2, name: 'Grammar', display_order: 2 },
+          { id: 3, name: 'Creative', display_order: 3 },
+          { id: 4, name: 'Passage', display_order: 4 },
+          { id: 5, name: 'Vocabulary', display_order: 5 },
+        ],
+        students: [
+          {
+            studentId: `${g}01`,
+            name: `Student ${g}`,
+            class: '10th',
+            school: 'DAV',
+            groupId: g,
+            totalObtained: 90,
+            totalMax: 100,
+            percentage: 90,
+            classRank: 1,
+            groupRank: 1,
+            marks: [
+              { subjectId: 6, subjectName: 'Literature', obtainedMarks: 18 },
+              { subjectId: 2, subjectName: 'Grammar', obtainedMarks: 18 },
+              { subjectId: 3, subjectName: 'Creative', obtainedMarks: 18 },
+              { subjectId: 4, subjectName: 'Passage', obtainedMarks: 18 },
+              { subjectId: 5, subjectName: 'Vocabulary', obtainedMarks: 18 },
+            ],
+          },
+        ],
+      })),
+    });
+
+    const decoded = extractPdfText(doc);
+    expect(decoded).toContain('Literature');
+    expect(decoded).not.toContain('Olympiad');
   });
 });

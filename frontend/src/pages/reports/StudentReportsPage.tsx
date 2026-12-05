@@ -323,31 +323,24 @@ export default function StudentReportsPage() {
     }
   };
 
-  // Determine subjects columns: Junior vs Senior
-  const isJunior = reportData?.student.category === 'Junior';
   // Determine subjects columns: Junior (Olympiad) vs Senior (Literature)
   const subjectsList = useMemo(() => {
-    if (isJunior) {
-      return ['Olympiad', 'Grammar', 'Creative', 'Passage', 'Vocabulary'];
+    return getReportCardSubjects(reportData?.student, reportData?.results);
+  }, [reportData]);
+
+  // Map result rows by month code
+  const resultsByMonth = useMemo(() => {
+    const map = new Map<string, StudentReportResult>();
+    if (reportData && reportData.results) {
+      reportData.results.forEach((r) => {
+        map.set(r.month.toUpperCase(), r);
+      });
     }
-    return ['Literature', 'Grammar', 'Creative', 'Passage', 'Vocabulary'];
-  }, [isJunior]);
-  return getReportCardSubjects(reportData?.student, reportData?.results);
-}, [reportData]);
+    return map;
+  }, [reportData]);
 
-// Map result rows by month code
-const resultsByMonth = useMemo(() => {
-  const map = new Map<string, StudentReportResult>();
-  if (reportData && reportData.results) {
-    reportData.results.forEach((r) => {
-      map.set(r.month.toUpperCase(), r);
-    });
-  }
-  return map;
-}, [reportData]);
-
-// Academic year from settings or latest result
-const academicSession = reportData?.settings?.academicYear || '2026-27';
+  // Academic year from settings or latest result
+  const academicSession = reportData?.settings?.academicYear || '2026-27';
 
 // Navigation between students (previous / next)
 const currentStudentIndex = useMemo(() => {
