@@ -15,6 +15,7 @@ async function apiRequest<T>(
   const token = getToken();
 
   const headers: Record<string, string> = {
+    'Accept': 'application/json',
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string> || {}),
   };
@@ -34,10 +35,32 @@ async function apiRequest<T>(
     throw new Error('Unauthorized');
   }
 
-  const data = await res.json();
+  const contentType = res.headers.get('content-type') || '';
+  let data: any = null;
+  if (contentType.includes('application/json')) {
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+  }
 
   if (!res.ok) {
-    throw new Error(data.error || `API Error: ${res.status}`);
+    if (data?.error) {
+      throw new Error(data.error);
+    }
+    if (res.status === 503) {
+      throw new Error('Database connection failed. Please verify database credentials or server status.');
+    }
+    throw new Error(`Server error (${res.status}). Please try again.`);
+  }
+
+  if (!data) {
+    try {
+      data = await res.json();
+    } catch {
+      throw new Error('Invalid response received from server.');
+    }
   }
 
   return data as T;

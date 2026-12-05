@@ -149,8 +149,15 @@ function get_db(): PDO {
                 write_log('error', 'Database connection failed', ['error' => $e->getMessage(), 'host' => $host, 'db' => $dbname]);
             }
             
-            $isApi = (isset($_SERVER['REQUEST_URI']) && strpos($_SERVER['REQUEST_URI'], '/api/') !== false)
-                  || (isset($_SERVER['HTTP_ACCEPT']) && stripos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false);
+            $isApi = (isset($_SERVER['REQUEST_URI']) && (
+                strpos($_SERVER['REQUEST_URI'], '/api/') !== false ||
+                strpos($_SERVER['REQUEST_URI'], '/auth/') !== false
+            ))
+            || (isset($_SERVER['HTTP_ACCEPT']) && stripos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false)
+            || (isset($_SERVER['CONTENT_TYPE']) && stripos($_SERVER['CONTENT_TYPE'], 'application/json') !== false)
+            || isset($_SERVER['HTTP_AUTHORIZATION'])
+            || isset($_SERVER['HTTP_X_REQUESTED_WITH'])
+            || (isset($_SERVER['REQUEST_METHOD']) && in_array(strtoupper($_SERVER['REQUEST_METHOD']), ['POST', 'PUT', 'DELETE'], true));
 
             if (!$isApi && file_exists(dirname(__DIR__, 2) . '/setup.php')) {
                 header('Location: setup.php');

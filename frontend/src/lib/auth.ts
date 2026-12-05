@@ -98,18 +98,37 @@ export async function login(username: string, password: string): Promise<{ succe
     const base = getApiBase();
     const res = await fetch(`${base}/auth/login`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify({ username, password }),
     });
 
-    const data = await res.json();
+    const contentType = res.headers.get('content-type') || '';
+    let data: any = null;
+    if (contentType.includes('application/json')) {
+      try {
+        data = await res.json();
+      } catch {
+        data = null;
+      }
+    }
 
-    if (data.success && data.token) {
+    if (data && data.success && data.token) {
       setAuth(data.token, data.user);
       return { success: true };
     }
 
-    return { success: false, error: data.error || 'Login failed' };
+    if (data?.error) {
+      return { success: false, error: data.error };
+    }
+
+    if (res.status === 503) {
+      return { success: false, error: 'Database connection failed. Please check MySQL server status.' };
+    }
+
+    return { success: false, error: `Login failed (HTTP ${res.status}).` };
   } catch {
     return { success: false, error: 'Cannot connect to server. Please check your internet connection.' };
   }
