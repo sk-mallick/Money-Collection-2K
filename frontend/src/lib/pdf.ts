@@ -85,17 +85,17 @@ function formatReceiptGeneratedTime(isoStr: string): string {
   try {
     const date = new Date(isoStr);
     const day = String(date.getDate()).padStart(2, '0');
-    
+
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const month = months[date.getMonth()];
     const year = date.getFullYear();
-    
+
     let hours = date.getHours();
     const ampm = hours >= 12 ? 'PM' : 'AM';
     hours = hours % 12;
     hours = hours ? hours : 12; // the hour '0' should be '12'
     const minutes = String(date.getMinutes()).padStart(2, '0');
-    
+
     return `${day}-${month}-${year} at ${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
   } catch {
     return isoStr;
@@ -136,24 +136,24 @@ function isMonthNotJoined(admDateStr: string | undefined, monthCode: string): bo
   const admDate = new Date(admDateStr);
   const admYear = admDate.getFullYear();
   const admMonth = admDate.getMonth() + 1; // 1-indexed
-  
+
   const MONTH_CALENDAR_MAP: Record<string, { calendarMonth: number }> = {
     MAR: { calendarMonth: 3 }, APR: { calendarMonth: 4 }, MAY: { calendarMonth: 5 },
     JUN: { calendarMonth: 6 }, JUL: { calendarMonth: 7 }, AUG: { calendarMonth: 8 },
     SEP: { calendarMonth: 9 }, OCT: { calendarMonth: 10 }, NOV: { calendarMonth: 11 },
     DEC: { calendarMonth: 12 }, JAN: { calendarMonth: 1 }, FEB: { calendarMonth: 2 },
   };
-  
+
   const monthMeta = MONTH_CALENDAR_MAP[monthCode];
   if (!monthMeta) return false;
-  
+
   const academicYearStart = admMonth >= 3 ? admYear : admYear - 1;
   const targetCalendarMonth = monthMeta.calendarMonth;
   const targetYear = (monthCode === 'JAN' || monthCode === 'FEB') ? academicYearStart + 1 : academicYearStart;
-  
+
   const targetDate = new Date(targetYear, targetCalendarMonth - 1, 1);
   const comparisonAdmDate = new Date(admDate.getFullYear(), admDate.getMonth(), 1);
-  
+
   return targetDate < comparisonAdmDate;
 }
 
@@ -179,10 +179,10 @@ function roundedRect(
 export async function generateReceiptPDF(receipt: Receipt, payments: Payment[] = []): Promise<void> {
   const settings = await fetchSettings();
   const doc = new jsPDF('p', 'mm', [210, 210]);
-  
+
   // Apply this receipt to payments to get the updated payments state for the PDF render
   const updatedPayments = applyReceiptToPayments(payments, receipt, receipt.feePerMonth, receipt.admDate);
-  
+
   const pageWidth = 210;
   const pageHeight = 210;
   const margin = 12;
@@ -192,7 +192,7 @@ export async function generateReceiptPDF(receipt: Receipt, payments: Payment[] =
   const leftColX = margin + 3; // 15mm
   const halfColWidth = 88; // 88mm
   const rightColX = leftColX + halfColWidth + 4; // 107mm
-  
+
   // ─── Load Logo Image ──────────────────────────────────
   let logoBase64 = '';
   try {
@@ -209,10 +209,10 @@ export async function generateReceiptPDF(receipt: Receipt, payments: Payment[] =
   const orangeColor = [217, 119, 6] as [number, number, number];    // N/A (Waiver) header/status
   const blackColor = [0, 0, 0] as [number, number, number];
   const whiteColor = [255, 255, 255] as [number, number, number];
-  
+
   const borderLight = [0, 0, 0] as [number, number, number];        // Sharp black borders
   const borderDark = [0, 0, 0] as [number, number, number];
-  
+
   const labelBgColor = [255, 242, 204] as [number, number, number]; // Light yellow/orange cell backgrounds (matching Excel)
   const highlightBgColor = [255, 242, 204] as [number, number, number]; // Light yellow box inner bg
   const highlightGreenBg = [240, 253, 250] as [number, number, number]; // Soft teal highlight for Total Received
@@ -226,51 +226,51 @@ export async function generateReceiptPDF(receipt: Receipt, payments: Payment[] =
   // Title / Institute Name
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(24);
-  
+
   const rawTitle = (settings.instituteName || receipt.school || 'ENGLISHJIBI CLASSES').toUpperCase();
   if (rawTitle === 'ENGLISHJIBI CLASSES') {
     const part1 = "ENGLISH";
     const part2 = "JIBI";
     const part3 = " CLASSES";
-    
+
     const w1 = doc.getTextWidth(part1);
     const w2 = doc.getTextWidth(part2);
     const w3 = doc.getTextWidth(part3);
-    
+
     const totalWidth = w1 + w2 + w3;
     const titleStartX = headerCenterX - totalWidth / 2;
-    
+
     doc.setTextColor(...blackColor);
     doc.text(part1, titleStartX, 24);
-    
+
     doc.setTextColor(...redColor);
     doc.text(part2, titleStartX + w1, 24);
-    
+
     doc.setTextColor(...blackColor);
     doc.text(part3, titleStartX + w1 + w2, 24);
   } else {
     doc.setTextColor(...blackColor);
     doc.text(rawTitle, headerCenterX, 24, { align: 'center' });
   }
-  
+
   // Tagline
   doc.setFont('helvetica', 'bolditalic');
   doc.setFontSize(9.0);
   doc.setTextColor(80, 80, 80);
   doc.text('Your Child  Our Responsibility', headerCenterX, 29.5, { align: 'center' });
-  
+
   // Address
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.0);
   doc.setTextColor(...blackColor);
   const address = settings.address || 'Duplex - 37, In front of DAV School, Sailashree Vihar, BBSR.';
   doc.text(address, headerCenterX, 34, { align: 'center' });
-  
+
   // Phone & Social
   const phone1 = settings.phone1 || '+91 8328922917';
   const phone2 = settings.phone2 || '+91 7735812335';
   const contactText = `Telegram: @englishwithchiranjibisir   |   Phone: ${phone1} / ${phone2}`;
-  
+
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.0);
   doc.setTextColor(...blackColor);
@@ -307,7 +307,7 @@ export async function generateReceiptPDF(receipt: Receipt, payments: Payment[] =
   doc.setDrawColor(...borderDark);
   doc.setLineWidth(0.35);
   doc.rect(leftColX, topColumnsY, halfColWidth, 7.5, 'FD');
-  
+
   doc.setFontSize(10.0);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(...whiteColor);
@@ -317,7 +317,7 @@ export async function generateReceiptPDF(receipt: Receipt, payments: Payment[] =
   const profileRowH = 5.6;
   const labelColW = 38;
   const valColW = halfColWidth - labelColW;
-  
+
   const profileFields = [
     { label: 'STUDENT ID', value: receipt.studentId },
     { label: 'STUDENT NAME', value: receipt.studentName },
@@ -329,25 +329,25 @@ export async function generateReceiptPDF(receipt: Receipt, payments: Payment[] =
 
   profileFields.forEach((field, i) => {
     const rowY = topColumnsY + 7.5 + (i * profileRowH);
-    
+
     // Draw cells
     doc.setDrawColor(...borderLight);
     doc.setLineWidth(0.25);
-    
+
     // Draw label cell bg
     doc.setFillColor(...labelBgColor);
     doc.rect(leftColX, rowY, labelColW, profileRowH, 'F');
-    
+
     // Draw borders
     doc.rect(leftColX, rowY, labelColW, profileRowH, 'S');
     doc.rect(leftColX + labelColW, rowY, valColW, profileRowH, 'S');
-    
+
     // Label Text (no colon, regular weight)
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
     doc.setTextColor(...blackColor);
     doc.text(field.label, leftColX + 3, rowY + 4.0);
-    
+
     // Value Text (bold, size 9.0)
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.0);
@@ -360,7 +360,7 @@ export async function generateReceiptPDF(receipt: Receipt, payments: Payment[] =
   doc.setDrawColor(...borderDark);
   doc.setLineWidth(0.35);
   doc.rect(rightColX, topColumnsY, halfColWidth, 7.5, 'FD');
-  
+
   doc.setFontSize(10.0);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(...whiteColor);
@@ -391,7 +391,7 @@ export async function generateReceiptPDF(receipt: Receipt, payments: Payment[] =
   doc.setDrawColor(...borderLight);
   doc.setLineWidth(0.25);
   doc.rect(rightColX, periodY, halfColWidth, periodH, 'S');
-  
+
   doc.setFontSize(10.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(...blackColor);
@@ -401,11 +401,11 @@ export async function generateReceiptPDF(receipt: Receipt, payments: Payment[] =
   // Render Fees rows
   feesFields.forEach((field, i) => {
     const rowY = periodY + periodH + (i * feesRowH);
-    
+
     // Set cell borders
     doc.setDrawColor(...borderLight);
     doc.setLineWidth(0.25);
-    
+
     const textOffsetY = (feesRowH / 2) + 1.2;
 
     if (field.isHighlight) {
@@ -413,7 +413,7 @@ export async function generateReceiptPDF(receipt: Receipt, payments: Payment[] =
       doc.setFillColor(...highlightGreenBg);
       doc.rect(rightColX, rowY, halfColWidth - 30, feesRowH, 'FD');
       doc.rect(rightColX + halfColWidth - 30, rowY, 30, feesRowH, 'FD');
-      
+
       // Highlight text
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(feesRowH >= 8.0 ? 10.0 : 9.5);
@@ -424,13 +424,13 @@ export async function generateReceiptPDF(receipt: Receipt, payments: Payment[] =
       // Normal row
       doc.rect(rightColX, rowY, halfColWidth - 30, feesRowH, 'S');
       doc.rect(rightColX + halfColWidth - 30, rowY, 30, feesRowH, 'S');
-      
+
       // Text
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(feesRowH >= 8.0 ? 9.0 : 8.5);
       doc.setTextColor(...blackColor);
       doc.text(field.label, rightColX + 2.5, rowY + textOffsetY);
-      
+
       // Value
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(...blackColor);
@@ -445,15 +445,15 @@ export async function generateReceiptPDF(receipt: Receipt, payments: Payment[] =
   doc.setFillColor(...blueColor);
   doc.setDrawColor(...borderDark);
   doc.setLineWidth(0.35);
-  
+
   // Draw two header columns instead of one merged box
   const monthRowH = 6.25;
   const monthColW = 38;
   const statusColW = halfColWidth - monthColW;
-  
+
   doc.rect(leftColX, bottomY, monthColW, 7.5, 'FD');
   doc.rect(leftColX + monthColW, bottomY, statusColW, 7.5, 'FD');
-  
+
   // Table header text
   doc.setFontSize(10.0);
   doc.setFont('helvetica', 'bold');
@@ -465,7 +465,7 @@ export async function generateReceiptPDF(receipt: Receipt, payments: Payment[] =
   MONTH_CODES.forEach((monthCode, i) => {
     const rowY = bottomY + 7.5 + (i * monthRowH);
     const monthName = MONTH_NAMES[monthCode].toUpperCase();
-    
+
     // Determine status
     let statusText = '';
     let isDue = false;
@@ -522,13 +522,13 @@ export async function generateReceiptPDF(receipt: Receipt, payments: Payment[] =
     doc.setLineWidth(0.25);
     doc.rect(leftColX, rowY, monthColW, monthRowH, 'S');
     doc.rect(leftColX + monthColW, rowY, statusColW, monthRowH, 'S');
-    
+
     // Draw month name
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.0);
     doc.setTextColor(...blackColor);
     doc.text(monthName, leftColX + 4, rowY + 4.0);
-    
+
     // Draw status with color
     doc.setFontSize(9.0);
     if (isPaidText) {
@@ -547,7 +547,7 @@ export async function generateReceiptPDF(receipt: Receipt, payments: Payment[] =
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(...blackColor);
     }
-    
+
     doc.text(statusText, leftColX + monthColW + statusColW / 2, rowY + 4.0, { align: 'center' });
   });
 
@@ -556,7 +556,7 @@ export async function generateReceiptPDF(receipt: Receipt, payments: Payment[] =
   doc.setDrawColor(...borderDark);
   doc.setLineWidth(0.35);
   doc.rect(rightColX, bottomY, halfColWidth, 7.5, 'FD');
-  
+
   doc.setFontSize(10.0);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(...whiteColor);
@@ -567,14 +567,14 @@ export async function generateReceiptPDF(receipt: Receipt, payments: Payment[] =
   doc.setDrawColor(...borderLight);
   doc.setLineWidth(0.25);
   doc.rect(rightColX, dueBoxY, halfColWidth, 75.0, 'S');
-  
+
   // Highlight background inside due box (light yellow/orange matching Excel)
   doc.setFillColor(...highlightBgColor);
   doc.rect(rightColX + 4, dueBoxY + 4, halfColWidth - 8, 15, 'F');
   doc.setDrawColor(...redColor);
   doc.setLineWidth(0.35);
   doc.rect(rightColX + 4, dueBoxY + 4, halfColWidth - 8, 15, 'S');
-  
+
   // Directly render the nextDue value inside the highlighted box
   doc.setFontSize(14.5);
   doc.setFont('helvetica', 'bold');
@@ -595,17 +595,17 @@ export async function generateReceiptPDF(receipt: Receipt, payments: Payment[] =
   const sigY = dueBoxY + 54;
   doc.setLineWidth(0.25);
   doc.setDrawColor(...blackColor);
-  
+
   // Teacher's Sign Line
   doc.line(rightColX + 4, sigY, rightColX + 39, sigY);
   // Parent's Sign Line
   doc.line(rightColX + halfColWidth - 39, sigY, rightColX + halfColWidth - 4, sigY);
-  
+
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.0);
   doc.setTextColor(...blackColor);
   doc.text('* CHIRANJIBI SIR *', rightColX + 21.5, sigY - 2.5, { align: 'center' });
-  
+
   doc.text("Teacher's Sign", rightColX + 21.5, sigY + 3.5, { align: 'center' });
   doc.text("Parent's Sign", rightColX + halfColWidth - 21.5, sigY + 3.5, { align: 'center' });
 
@@ -627,7 +627,7 @@ export async function generateReceiptPDF(receipt: Receipt, payments: Payment[] =
   doc.setDrawColor(...blackColor);
   doc.setLineWidth(0.35);
   doc.rect(leftColX, footerY, 180, 5.5, 'F');
-  
+
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
   doc.setTextColor(...blackColor);
@@ -739,6 +739,40 @@ function drawFallbackPhoneIcon(doc: jsPDF, x: number, y: number, s: number = 3.2
   doc.setDrawColor(2, 132, 199);
   doc.setLineWidth(0.35);
   doc.roundedRect(x, y, s * 0.75, s, 0.4, 0.4, 'S');
+}
+
+/**
+ * Resolve the 5 report card subject columns based on student category and recorded marks.
+ * Junior students take Olympiad; Senior students (Groups A, B, D, E, G, H, I, J) take Literature.
+ */
+export function getReportCardSubjects(
+  student?: StudentReportPDFData['student'] | null,
+  results?: StudentReportPDFData['results']
+): string[] {
+  const normalizedCategory = student?.category?.trim().toLowerCase();
+  let hasLiteratureMark = false;
+  let hasOlympiadMark = false;
+
+  for (const res of results || []) {
+    for (const mk of res.marks || []) {
+      const sub = mk.subject_name?.trim().toLowerCase();
+      if (sub === 'literature') hasLiteratureMark = true;
+      else if (sub === 'olympiad') hasOlympiadMark = true;
+    }
+  }
+
+  let isJunior: boolean;
+  if (hasLiteratureMark && !hasOlympiadMark) {
+    isJunior = false;
+  } else if (hasOlympiadMark && !hasLiteratureMark) {
+    isJunior = true;
+  } else {
+    isJunior = normalizedCategory === 'junior';
+  }
+
+  return isJunior
+    ? ['Olympiad', 'Grammar', 'Creative', 'Passage', 'Vocabulary']
+    : ['Literature', 'Grammar', 'Creative', 'Passage', 'Vocabulary'];
 }
 
 /**
@@ -992,7 +1026,7 @@ export async function buildStudentReportCardDoc(data: StudentReportPDFData): Pro
   const headerH = 7.0; // taller header
   const rowH = 7.2;    // taller rows for comfortable readability (total: 86.4mm)
 
-  const subjects = ['OLYMPIAD', 'GRAMMAR', 'CREATIVE', 'PASSAGE', 'VOCABULARY'];
+  const subjects = getReportCardSubjects(data.student, data.results).map((s) => s.toUpperCase());
   const monthCodes = ['APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC', 'JAN', 'FEB', 'MAR'];
   const monthNamesMap: Record<string, string> = {
     APR: 'APRIL', MAY: 'MAY', JUN: 'JUNE', JUL: 'JULY', AUG: 'AUGUST',
@@ -1343,8 +1377,8 @@ export async function generateStudentReportCardPDF(data: StudentReportPDFData): 
     attendedResults.length > 0
       ? attendedResults[attendedResults.length - 1]
       : resultsList.length > 0
-      ? resultsList[resultsList.length - 1]
-      : null;
+        ? resultsList[resultsList.length - 1]
+        : null;
 
   const monthCodes = ['APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC', 'JAN', 'FEB', 'MAR'];
   const monthNamesMap: Record<string, string> = {
@@ -1945,10 +1979,10 @@ async function buildHomeworkReportDoc(options: HomeworkReportPDFOptions): Promis
         const displayDates: HWClassColumn[] = dates.length > 0
           ? dates
           : Array.from({ length: 8 }, (_, i) => ({
-              date: `dummy-${i + 1}`,
-              label: `Class ${i + 1}`,
-              subLabel: '—',
-            }));
+            date: `dummy-${i + 1}`,
+            label: `Class ${i + 1}`,
+            subLabel: '—',
+          }));
 
         const numDates = displayDates.length;
         const dateColW = remainingForDates / numDates;
@@ -2133,10 +2167,10 @@ export async function generateHomeworkReportPDF(options: HomeworkReportPDFOption
   const trackLabel = track === 'all'
     ? 'All_Tracks'
     : track === 'homework'
-    ? 'Homework'
-    : track === 'test_prep'
-    ? 'Test_Prep'
-    : 'Website_Practice';
+      ? 'Homework'
+      : track === 'test_prep'
+        ? 'Test_Prep'
+        : 'Website_Practice';
 
   const fileName = groupsData.length === 1
     ? `Group_${groupsData[0].group.id}_${month}_${academicYear}_${trackLabel}_Report.pdf`
