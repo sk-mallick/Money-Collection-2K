@@ -15,8 +15,8 @@ import {
   type HWClassSession, type HWStudentRecord, type HomeworkStatus, type TestPrepStatus, type PracticeStatus,
 } from '@/lib/homework-api';
 import { fetchGroups, fetchSettings } from '@/lib/api';
-import { useStudents } from '@/hooks/useStudents';
-import type { Group } from '@/lib/constants';
+import { useStudents, useSettings } from '@/hooks/useStudents';
+import { isTestPrepHidden, type Group } from '@/lib/constants';
 import { toast } from 'sonner';
 import {
   ArrowLeft, Calendar, ClipboardCheck, BookOpen, Home, Plus, Save, Loader2, Trash2, Users,
@@ -93,6 +93,8 @@ export default function HomeworkRecordPage() {
   const urlYear = searchParams.get('year') ? parseInt(searchParams.get('year')!, 10) : (locationState?.year || new Date().getFullYear());
 
   const { students } = useStudents();
+  const { settings } = useSettings();
+  const hideTestPrep = useMemo(() => isTestPrepHidden(settings), [settings]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [academicYear, setAcademicYear] = useState('');
   const [loading, setLoading] = useState(true);
@@ -132,6 +134,13 @@ export default function HomeworkRecordPage() {
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState('homework');
   const [syncingPractice, setSyncingPractice] = useState(false);
+
+  // Reset active mobile tab if Test Prep is hidden while selected
+  useEffect(() => {
+    if (hideTestPrep && activeTab === 'test_prep') {
+      setActiveTab('homework');
+    }
+  }, [hideTestPrep, activeTab]);
 
   // Check unsaved changes
   const hasUnsavedChanges = useMemo(() => {
@@ -211,7 +220,7 @@ export default function HomeworkRecordPage() {
         const cmp = (a.homework_status || '').localeCompare(b.homework_status || '');
         return sortDirection === 'asc' ? cmp : -cmp;
       }
-      if (sortColumn === 'test_prep') {
+      if (sortColumn === 'test_prep' && !hideTestPrep) {
         const cmp = (a.test_prep_status || '').localeCompare(b.test_prep_status || '');
         return sortDirection === 'asc' ? cmp : -cmp;
       }
@@ -221,7 +230,7 @@ export default function HomeworkRecordPage() {
       }
       return 0;
     });
-  }, [records, sortColumn, sortDirection, studentMap]);
+  }, [records, sortColumn, sortDirection, studentMap, hideTestPrep]);
 
   // Dialogs
   const [addSessionOpen, setAddSessionOpen] = useState(false);
@@ -924,7 +933,11 @@ export default function HomeworkRecordPage() {
                       </Badge>
                     )}
                   </div>
-                  <CardDescription className="text-xs">Record Homework, Test Preparation, and Website Practice simultaneously</CardDescription>
+                  <CardDescription className="text-xs">
+                    {hideTestPrep
+                      ? 'Record Homework and Website Practice simultaneously'
+                      : 'Record Homework, Test Preparation, and Website Practice simultaneously'}
+                  </CardDescription>
                 </div>
                 <Badge variant="secondary" className="text-xs font-semibold px-2.5 py-0.5">
                   {records.length} Students
@@ -1023,28 +1036,30 @@ export default function HomeworkRecordPage() {
                         </th>
 
                         {/* Test Prep */}
-                        <th className="p-3 font-semibold text-muted-foreground min-w-[180px] sm:min-w-[200px] text-center border-r">
-                          <button
-                            type="button"
-                            onClick={() => handleSort('test_prep')}
-                            className="inline-flex flex-col items-center justify-center cursor-pointer select-none hover:text-foreground transition-colors group/sub mx-auto"
-                            title="Sort by Test Prep status"
-                          >
-                            <div className="flex items-center gap-1 font-bold text-foreground text-sm tracking-tight">
-                              <BookOpen className="h-3.5 w-3.5 text-blue-500 shrink-0" />
-                              <span>Test Prep</span>
-                              {sortColumn === 'test_prep' ? (
-                                sortDirection === 'asc' ? (
-                                  <ArrowUp className="h-3 w-3 text-primary shrink-0" />
+                        {!hideTestPrep && (
+                          <th className="p-3 font-semibold text-muted-foreground min-w-[180px] sm:min-w-[200px] text-center border-r">
+                            <button
+                              type="button"
+                              onClick={() => handleSort('test_prep')}
+                              className="inline-flex flex-col items-center justify-center cursor-pointer select-none hover:text-foreground transition-colors group/sub mx-auto"
+                              title="Sort by Test Prep status"
+                            >
+                              <div className="flex items-center gap-1 font-bold text-foreground text-sm tracking-tight">
+                                <BookOpen className="h-3.5 w-3.5 text-blue-500 shrink-0" />
+                                <span>Test Prep</span>
+                                {sortColumn === 'test_prep' ? (
+                                  sortDirection === 'asc' ? (
+                                    <ArrowUp className="h-3 w-3 text-primary shrink-0" />
+                                  ) : (
+                                    <ArrowDown className="h-3 w-3 text-primary shrink-0" />
+                                  )
                                 ) : (
-                                  <ArrowDown className="h-3 w-3 text-primary shrink-0" />
-                                )
-                              ) : (
-                                <ArrowUpDown className="h-3 w-3 opacity-0 group-hover/sub:opacity-60 transition-opacity shrink-0" />
-                              )}
-                            </div>
-                          </button>
-                        </th>
+                                  <ArrowUpDown className="h-3 w-3 opacity-0 group-hover/sub:opacity-60 transition-opacity shrink-0" />
+                                )}
+                              </div>
+                            </button>
+                          </th>
+                        )}
 
                         {/* Website Practice */}
                         <th className="relative p-3 font-semibold text-muted-foreground min-w-[180px] sm:min-w-[200px] text-center border-r">
@@ -1126,25 +1141,27 @@ export default function HomeworkRecordPage() {
                           </td>
 
                           {/* Test Prep Select */}
-                          <td className="p-2 sm:p-2.5 border-r text-center">
-                            <div className="w-[156px] sm:w-[166px] mx-auto">
-                              <Select
-                                value={rec.test_prep_status || ''}
-                                onValueChange={(v) => updateRecord(rec.student_id, 'test_prep_status', v)}
-                              >
-                                <SelectTrigger className="w-full h-8 text-xs">
-                                  <SelectValue placeholder="Select..." />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {TP_OPTIONS.map(opt => (
-                                    <SelectItem key={opt.value!} value={opt.value!} className="text-xs">
-                                      <span className={opt.color}>{opt.label}</span>
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            </div>
-                          </td>
+                          {!hideTestPrep && (
+                            <td className="p-2 sm:p-2.5 border-r text-center">
+                              <div className="w-[156px] sm:w-[166px] mx-auto">
+                                <Select
+                                  value={rec.test_prep_status || ''}
+                                  onValueChange={(v) => updateRecord(rec.student_id, 'test_prep_status', v)}
+                                >
+                                  <SelectTrigger className="w-full h-8 text-xs">
+                                    <SelectValue placeholder="Select..." />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {TP_OPTIONS.map(opt => (
+                                      <SelectItem key={opt.value!} value={opt.value!} className="text-xs">
+                                        <span className={opt.color}>{opt.label}</span>
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            </td>
+                          )}
 
                           {/* Website Practice Select */}
                           <td className="p-2 sm:p-2.5 border-r text-center">
@@ -1195,21 +1212,23 @@ export default function HomeworkRecordPage() {
                 <span>H.W.</span>
               </button>
 
-              <button
-                type="button"
-                data-slot="button"
-                data-variant={activeTab === 'test_prep' ? 'default' : 'ghost'}
-                data-size="sm"
-                onClick={() => setActiveTab('test_prep')}
-                className={`flex-1 inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 gap-1.5 rounded-md h-7 px-2 text-xs font-medium cursor-pointer select-none ${
-                  activeTab === 'test_prep'
-                    ? 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs'
-                    : 'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 text-muted-foreground'
-                }`}
-              >
-                <BookOpen className="h-3.5 w-3.5 shrink-0" />
-                <span>Test Prep</span>
-              </button>
+              {!hideTestPrep && (
+                <button
+                  type="button"
+                  data-slot="button"
+                  data-variant={activeTab === 'test_prep' ? 'default' : 'ghost'}
+                  data-size="sm"
+                  onClick={() => setActiveTab('test_prep')}
+                  className={`flex-1 inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 gap-1.5 rounded-md h-7 px-2 text-xs font-medium cursor-pointer select-none ${
+                    activeTab === 'test_prep'
+                      ? 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs'
+                      : 'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 text-muted-foreground'
+                  }`}
+                >
+                  <BookOpen className="h-3.5 w-3.5 shrink-0" />
+                  <span>Test Prep</span>
+                </button>
+              )}
 
               <button
                 type="button"

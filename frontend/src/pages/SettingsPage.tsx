@@ -8,6 +8,7 @@ import { ReceiptHeaderForm } from '@/components/settings/receipt-header-form';
 import { RolloverCard } from '@/components/settings/rollover-card';
 import { PricingCard } from '@/components/settings/pricing-card';
 import { ChangePasswordCard } from '@/components/settings/change-password-card';
+import { HomeworkSettingsCard } from '@/components/settings/homework-settings-card';
 
 // Fee change preview data
 interface FeeChangePreview {
@@ -227,6 +228,9 @@ export default function SettingsPage() {
             handleRollover={handleRollover}
           />
         </div>
+
+        {/* Homework Tracking Settings (Full Width) */}
+        <HomeworkSettingsCard settings={settings} onUpdated={refresh} />
       </div>
     </div>
   );

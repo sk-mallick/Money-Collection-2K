@@ -13,12 +13,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import { fetchHWExport, type HWExportData } from '@/lib/homework-api';
 import { fetchGroups, fetchSettings } from '@/lib/api';
-import type { Group } from '@/lib/constants';
+import { useSettings } from '@/hooks/useStudents';
 import {
+  isTestPrepHidden,
   MONTH_NAMES,
   MONTH_CODES,
   MONTH_SHORT,
   MONTH_CALENDAR_MAP,
+  type Group,
 } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import {
@@ -79,11 +81,21 @@ export default function HomeworkReportsPage() {
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
   const [academicYear, setAcademicYear] = useState<string>('2026-27');
   const [month, setMonth] = useState<string>('SEP');
-  const [selectedTrack, setSelectedTrack] = useState<HWReportTrack | 'all'>('homework');
+  const [selectedTrack, setSelectedTrack] = useState<HWReportTrack | 'all'>('all');
+  const { settings: liveSettings } = useSettings();
   const [settings, setSettings] = useState<Record<string, string>>({});
+  const effectiveSettings = Object.keys(liveSettings).length > 0 ? liveSettings : settings;
+  const hideTestPrep = useMemo(() => isTestPrepHidden(effectiveSettings), [effectiveSettings]);
   const [loading, setLoading] = useState(true);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
+
+  // If Test Prep is hidden while 'test_prep' track is selected, switch back to 'homework'
+  useEffect(() => {
+    if (hideTestPrep && selectedTrack === 'test_prep') {
+      setSelectedTrack('homework');
+    }
+  }, [hideTestPrep, selectedTrack]);
 
   // Cache of export data: `${groupId}_${monthNum}_${academicYear}` -> HWExportData
   const [exportCache, setExportCache] = useState<Record<string, HWExportData>>({});
@@ -421,10 +433,11 @@ export default function HomeworkReportsPage() {
         month,
         academicYear,
         track: trackMode,
-        settings,
+        settings: effectiveSettings,
       });
 
-      const label = trackMode === 'all' ? 'All 3 Tracks' : trackMode === 'homework' ? 'Homework' : trackMode === 'test_prep' ? 'Test Prep' : 'Website Practice';
+      const allLabel = hideTestPrep ? 'All Tracks' : 'All 3 Tracks';
+      const label = trackMode === 'all' ? allLabel : trackMode === 'homework' ? 'Homework' : trackMode === 'test_prep' ? 'Test Prep' : 'Website Practice';
       toast.success(`Downloaded ${label} Report PDF for ${groupsData.length} group${groupsData.length > 1 ? 's' : ''}`);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to download report';
@@ -472,7 +485,7 @@ export default function HomeworkReportsPage() {
           month,
           academicYear,
           track: selectedTrack,
-          settings,
+          settings: effectiveSettings,
         },
         targetWin
       );
@@ -545,8 +558,16 @@ export default function HomeworkReportsPage() {
 
   // Tracks to preview on screen
   const tracksToPreview: HWReportTrack[] = selectedTrack === 'all'
-    ? ['homework', 'test_prep', 'practice']
+    ? (hideTestPrep ? ['homework', 'practice'] : ['homework', 'test_prep', 'practice'])
     : [selectedTrack];
+
+  const trackOptions = useMemo(
+    () =>
+      hideTestPrep
+        ? (['all', 'homework', 'practice'] as const)
+        : (['all', 'homework', 'test_prep', 'practice'] as const),
+    [hideTestPrep]
+  );
 
   return (
     <div className="page-enter p-3 sm:p-5 lg:p-6 space-y-3.5 sm:space-y-4 w-full">
@@ -560,7 +581,9 @@ export default function HomeworkReportsPage() {
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 truncate">
               <span className="hidden sm:inline">
-                A4 Landscape printable sheets for Homework, Test Preparation, and Website Practice with exact monthly classes
+                {hideTestPrep
+                  ? 'A4 Landscape printable sheets for Homework and Website Practice with exact monthly classes'
+                  : 'A4 Landscape printable sheets for Homework, Test Preparation, and Website Practice with exact monthly classes'}
               </span>
               <span className="sm:hidden">
                 A4 printable homework tracking sheets
@@ -577,7 +600,7 @@ export default function HomeworkReportsPage() {
               onClick={handleDirectPrint}
               disabled={selectedGroupIds.length === 0 || loading || isPrinting}
               className="hidden sm:inline-flex h-9 gap-1.5 px-3 text-xs sm:text-sm font-semibold shadow-2xs cursor-pointer hover:bg-muted rounded-md"
-              title={`Print ${selectedTrack === 'all' ? 'All 3 Tracks' : getTrackLabel(selectedTrack)} Report`}
+              title={`Print ${selectedTrack === 'all' ? (hideTestPrep ? 'All Tracks' : 'All 3 Tracks') : getTrackLabel(selectedTrack)} Report`}
             >
               {isPrinting ? (
                 <div className="h-3.5 w-3.5 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
@@ -593,7 +616,7 @@ export default function HomeworkReportsPage() {
               onClick={() => handleDownloadPDF(selectedTrack)}
               disabled={selectedGroupIds.length === 0 || loading || isDownloading}
               className="h-8 w-8 sm:h-9 sm:w-auto p-0 sm:px-3.5 text-xs sm:text-sm bg-primary text-primary-foreground font-semibold shadow-xs cursor-pointer rounded-md shrink-0 flex items-center justify-center gap-1.5"
-              title={isDownloading ? 'Downloading...' : selectedTrack === 'all' ? 'Download All 3 Tracks PDF' : `Download ${getTrackLabel(selectedTrack)} PDF`}
+              title={isDownloading ? 'Downloading...' : selectedTrack === 'all' ? (hideTestPrep ? 'Download All Tracks PDF' : 'Download All 3 Tracks PDF') : `Download ${getTrackLabel(selectedTrack)} PDF`}
             >
               {isDownloading ? (
                 <div className="h-3.5 w-3.5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
@@ -604,7 +627,7 @@ export default function HomeworkReportsPage() {
                 {isDownloading
                   ? 'Downloading...'
                   : selectedTrack === 'all'
-                  ? 'Download All 3 Tracks'
+                  ? (hideTestPrep ? 'Download All Tracks' : 'Download All 3 Tracks')
                   : `Download ${getTrackLabel(selectedTrack)} PDF`}
               </span>
             </Button>
@@ -643,9 +666,9 @@ export default function HomeworkReportsPage() {
             </SelectContent>
           </Select>
 
-          {/* 4-Track Segmented Switcher (All | H.W. | Test Prep | Practice) */}
+          {/* Track Segmented Switcher */}
           <div className="flex items-center border rounded-lg p-0.5 bg-muted/40 h-9 shadow-xs">
-            {(['all', 'homework', 'test_prep', 'practice'] as const).map((trackKey) => {
+            {trackOptions.map((trackKey) => {
               const isSelected = selectedTrack === trackKey;
               const label = getTrackLabel(trackKey);
               const Icon = trackKey === 'all'
@@ -667,7 +690,7 @@ export default function HomeworkReportsPage() {
                       ? "bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs font-semibold"
                       : "text-muted-foreground hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 font-medium"
                   )}
-                  title={trackKey === 'all' ? 'All 3 Evaluation Tracks' : `${label} Tracking Sheet`}
+                  title={trackKey === 'all' ? (hideTestPrep ? 'All Evaluation Tracks' : 'All 3 Evaluation Tracks') : `${label} Tracking Sheet`}
                 >
                   <Icon className={cn("h-3.5 w-3.5 shrink-0", isSelected ? "text-primary-foreground" : "")} />
                   <span>{label}</span>
@@ -870,9 +893,9 @@ export default function HomeworkReportsPage() {
           </DropdownMenu>
         </div>
 
-        {/* Mobile 4-Track Segmented Switcher */}
+        {/* Mobile Track Segmented Switcher */}
         <div className="flex items-center border rounded-lg p-0.5 bg-muted/40 h-9 w-full shadow-xs">
-          {(['all', 'homework', 'test_prep', 'practice'] as const).map((trackKey) => {
+          {trackOptions.map((trackKey) => {
             const isSelected = selectedTrack === trackKey;
             const label = getTrackLabel(trackKey);
             const Icon = trackKey === 'all'

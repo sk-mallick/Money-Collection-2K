@@ -225,7 +225,17 @@ export function useSettings() {
     const timer = setTimeout(() => {
       refresh();
     }, 0);
-    return () => clearTimeout(timer);
+    const handleInvalidate = (key: string) => {
+      if (key === 'settings' || key === 'all') {
+        cachedSettings = null;
+        refresh();
+      }
+    };
+    invalidateListeners.add(handleInvalidate);
+    return () => {
+      clearTimeout(timer);
+      invalidateListeners.delete(handleInvalidate);
+    };
   }, [refresh]);
 
   return { settings, loading, refresh };

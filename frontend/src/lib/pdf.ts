@@ -1,6 +1,6 @@
 import jsPDF from 'jspdf';
 import type { Receipt, Payment } from './constants';
-import { formatDate, MONTH_SHORT, formatReceiptPeriod, MONTH_NAMES, MONTH_CODES, formatMonthNamesWithBrackets, applyReceiptToPayments } from './constants';
+import { formatDate, MONTH_SHORT, formatReceiptPeriod, MONTH_NAMES, MONTH_CODES, formatMonthNamesWithBrackets, applyReceiptToPayments, isTestPrepHidden } from './constants';
 import { fetchSettings } from './api';
 import logoUrl from '@/assets/logo.png';
 
@@ -1838,13 +1838,14 @@ export interface HomeworkReportPDFOptions {
 /**
  * Builds a vector A4 Landscape jsPDF document for Homework & Evaluation Reports.
  */
-async function buildHomeworkReportDoc(options: HomeworkReportPDFOptions): Promise<jsPDF> {
-  const { groupsData, month, academicYear, track } = options;
+export async function buildHomeworkReportDoc(options: HomeworkReportPDFOptions): Promise<jsPDF> {
+  const { groupsData, month, academicYear, track, settings } = options;
 
   const monthName = MONTH_NAMES[month] || month;
+  const hideTestPrep = isTestPrepHidden(settings);
   const tracksToRender: HWReportTrack[] = track === 'all'
-    ? ['homework', 'test_prep', 'practice']
-    : [track];
+    ? (hideTestPrep ? ['homework', 'practice'] : ['homework', 'test_prep', 'practice'])
+    : (hideTestPrep && track === 'test_prep' ? ['homework'] : [track]);
 
   const doc = new jsPDF({
     orientation: 'landscape',

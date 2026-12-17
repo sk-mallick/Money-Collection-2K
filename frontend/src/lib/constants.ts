@@ -64,6 +64,16 @@ export interface Settings {
   [key: string]: string;
 }
 
+/**
+ * Whether Test Prep should be hidden across the Homework section.
+ * Enabled (true / hidden) by default unless explicitly set to 'false' or '0'.
+ */
+export function isTestPrepHidden(settings?: Record<string, string> | null): boolean {
+  const val = settings?.hideTestPrep;
+  if (val === undefined || val === null || val === '') return true;
+  return val !== 'false' && val !== '0';
+}
+
 // ─── Month Codes ────────────────────────────────────
 
 export const MONTH_CODES = [

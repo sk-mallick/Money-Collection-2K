@@ -32,6 +32,11 @@ function getSettings(PDO $pdo): void {
         $settings[$row['setting_key']] = $row['setting_value'];
     }
 
+    // Default Hide Test Prep toggle to ON ('true') unless explicitly configured otherwise
+    if (!array_key_exists('hideTestPrep', $settings) || $settings['hideTestPrep'] === '') {
+        $settings['hideTestPrep'] = 'true';
+    }
+
     json_response(['success' => true, 'settings' => $settings]);
 }
 
@@ -39,7 +44,7 @@ function updateSettings(PDO $pdo): void {
     global $user;
     $input = get_input();
 
-    $allowedKeys = ['instituteName', 'address', 'phone1', 'phone2', 'academicYear', 'adminName', 'activeMonths', 'feeJunior', 'feeSenior', 'admissionFee'];
+    $allowedKeys = ['instituteName', 'address', 'phone1', 'phone2', 'academicYear', 'adminName', 'activeMonths', 'feeJunior', 'feeSenior', 'admissionFee', 'hideTestPrep'];
 
     // Read current fee settings BEFORE updating to detect changes
     $currentFees = [];

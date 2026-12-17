@@ -261,6 +261,7 @@ INSERT INTO `settings` (`setting_key`, `setting_value`) VALUES
   ('adminName', 'Chirinjibi Sir'),
   ('feeJunior', '1000'),
   ('feeSenior', '1000'),
+  ('hideTestPrep', 'true'),
   ('instagram', '@englishwithchiranjibisir'),
   ('instituteName', 'EnglishJibi Classes'),
   ('phone1', '+91 8328922917'),

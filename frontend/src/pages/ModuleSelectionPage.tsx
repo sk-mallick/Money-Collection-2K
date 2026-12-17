@@ -3,6 +3,8 @@ import { Wallet, GraduationCap, ClipboardCheck, ArrowRight, Lock, Eye, EyeOff, A
 import { useState, useEffect } from 'react';
 import logoUrl from '@/assets/favicon.png';
 import { isMcmsPasskeyAuthenticated, setMcmsPasskeyAuth } from '@/lib/auth';
+import { useSettings } from '@/hooks/useStudents';
+import { isTestPrepHidden } from '@/lib/constants';
 import {
   Dialog,
   DialogContent,
@@ -51,6 +53,8 @@ export default function ModuleSelectionPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const { settings } = useSettings();
+  const hideTestPrep = isTestPrepHidden(settings);
 
   // Passkey modal state
   const [passkeyModalOpen, setPasskeyModalOpen] = useState(false);
@@ -120,6 +124,10 @@ export default function ModuleSelectionPage() {
         {modules.map((mod) => {
           const Icon = mod.icon;
           const isHovered = hoveredId === mod.id;
+          const subtitle =
+            mod.id === 'homework' && hideTestPrep
+              ? 'Homework & Practice Tracking'
+              : mod.subtitle;
 
           return (
             <button
@@ -129,7 +137,7 @@ export default function ModuleSelectionPage() {
               onMouseLeave={() => setHoveredId(null)}
               onFocus={() => setHoveredId(mod.id)}
               onBlur={() => setHoveredId(null)}
-              aria-label={`Open ${mod.title} — ${mod.subtitle}`}
+              aria-label={`Open ${mod.title} — ${subtitle}`}
               className="group relative flex flex-row md:flex-col items-center md:items-start text-left rounded-2xl border border-border/70 bg-card p-4 sm:p-5 md:p-7 gap-4 md:gap-0 transition-all duration-300 ease-out hover:border-border hover:shadow-xl active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
               style={{
                 boxShadow: isHovered ? `0 8px 30px ${mod.glowColor}` : undefined,
@@ -149,7 +157,7 @@ export default function ModuleSelectionPage() {
 
                 {/* Subtitle - hidden on mobile to avoid excessive text, visible on desktop */}
                 <p className="hidden md:block text-xs sm:text-sm text-muted-foreground mb-6">
-                  {mod.subtitle}
+                  {subtitle}
                 </p>
               </div>
 

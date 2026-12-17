@@ -7,13 +7,14 @@ import {
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/hooks/useAuth';
-import { BarChart3, ClipboardCheck, Download, LogOut, ChevronsUpDown, Moon, Sun, LayoutGrid } from 'lucide-react';
+import { BarChart3, ClipboardCheck, Download, Settings, LogOut, ChevronsUpDown, Moon, Sun, LayoutGrid } from 'lucide-react';
 import { useTheme } from '@/components/theme-provider';
 
 const navItems = [
   { title: 'Dashboard', icon: BarChart3, path: '/homework/dashboard' },
   { title: 'Record Entry', icon: ClipboardCheck, path: '/homework/record' },
   { title: 'Monthly Reports', icon: Download, path: '/homework/reports' },
+  { title: 'Settings', icon: Settings, path: '/homework/settings' },
 ];
 
 export function HomeworkSidebar() {

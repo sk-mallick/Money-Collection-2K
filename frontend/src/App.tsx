@@ -70,6 +70,9 @@ function DynamicSuspenseFallback() {
   if (path.includes('/homework/reports')) {
     return <HomeworkReportsLoading />;
   }
+  if (path.includes('/homework/settings')) {
+    return <SettingsPageLoading />;
+  }
   if (path.includes('/students')) {
     return <StudentsPageLoading />;
   }
@@ -130,6 +133,7 @@ const ResultSettingsPage = lazy(() => import('@/pages/reports/ResultSettingsPage
 const HomeworkDashboard = lazy(() => import('@/pages/homework/HomeworkDashboard'));
 const HomeworkRecordPage = lazy(() => import('@/pages/homework/HomeworkRecordPage'));
 const HomeworkReportsPage = lazy(() => import('@/pages/homework/HomeworkReportsPage'));
+const HomeworkSettingsPage = lazy(() => import('@/pages/homework/HomeworkSettingsPage'));
 
 /** Auth guard — only renders children if logged in */
 function AuthGuard() {
@@ -340,6 +344,14 @@ export default function App() {
                 element={
                   <Suspense fallback={<HomeworkReportsLoading />}>
                     <HomeworkReportsPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="settings"
+                element={
+                  <Suspense fallback={<SettingsPageLoading />}>
+                    <HomeworkSettingsPage />
                   </Suspense>
                 }
               />
