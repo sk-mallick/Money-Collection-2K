@@ -142,7 +142,7 @@ export default function HomeworkReportsPage() {
         setSettings(settingsRes);
         setGroups(groupsList);
         if (groupsList.length > 0) {
-          setSelectedGroupIds([groupsList[0].id]);
+          setSelectedGroupIds(groupsList.map((g) => g.id));
         } else {
           setLoading(false);
         }
@@ -627,8 +627,8 @@ export default function HomeworkReportsPage() {
                 {isDownloading
                   ? 'Downloading...'
                   : selectedTrack === 'all'
-                  ? (hideTestPrep ? 'Download All Tracks' : 'Download All 3 Tracks')
-                  : `Download ${getTrackLabel(selectedTrack)} PDF`}
+                    ? (hideTestPrep ? 'Download All Tracks' : 'Download All 3 Tracks')
+                    : `Download ${getTrackLabel(selectedTrack)} PDF`}
               </span>
             </Button>
           </div>
@@ -674,10 +674,10 @@ export default function HomeworkReportsPage() {
               const Icon = trackKey === 'all'
                 ? Layers
                 : trackKey === 'homework'
-                ? ClipboardCheck
-                : trackKey === 'test_prep'
-                ? BookOpen
-                : Home;
+                  ? ClipboardCheck
+                  : trackKey === 'test_prep'
+                    ? BookOpen
+                    : Home;
 
               return (
                 <button
@@ -851,8 +851,8 @@ export default function HomeworkReportsPage() {
                   {isAllGroupsSelected
                     ? 'All Groups'
                     : selectedGroupIds.length === 1
-                    ? `Group ${selectedGroupIds[0]}`
-                    : `${selectedGroupIds.length} Groups`}
+                      ? `Group ${selectedGroupIds[0]}`
+                      : `${selectedGroupIds.length} Groups`}
                 </span>
                 <ChevronDown className="h-3.5 w-3.5 opacity-50 shrink-0 ml-0.5" />
               </Button>
@@ -901,10 +901,10 @@ export default function HomeworkReportsPage() {
             const Icon = trackKey === 'all'
               ? Layers
               : trackKey === 'homework'
-              ? ClipboardCheck
-              : trackKey === 'test_prep'
-              ? BookOpen
-              : Home;
+                ? ClipboardCheck
+                : trackKey === 'test_prep'
+                  ? BookOpen
+                  : Home;
 
             return (
               <button
